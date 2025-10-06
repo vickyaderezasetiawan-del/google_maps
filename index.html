@@ -1,0 +1,1462 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NaviMaps - Peta Digital Interaktif</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <!-- Leaflet Routing Machine -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css" />
+    
+    <!-- Leaflet Geocoder -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.css" />
+    
+    <!-- Leaflet Marker Cluster -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            overflow: hidden;
+            background: #f5f5f5;
+        }
+
+        /* Header */
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 64px;
+            background: white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            margin-right: 40px;
+            cursor: pointer;
+        }
+
+        .logo i {
+            font-size: 24px;
+            color: #4285F4;
+            margin-right: 8px;
+        }
+
+        .logo span {
+            font-size: 22px;
+            font-weight: 500;
+            color: #5f6368;
+        }
+
+        /* Search Bar */
+        .search-container {
+            flex: 1;
+            max-width: 720px;
+            position: relative;
+        }
+
+        .search-box {
+            display: flex;
+            align-items: center;
+            background: #f1f3f4;
+            border-radius: 8px;
+            padding: 0 16px;
+            height: 48px;
+            transition: box-shadow 0.2s;
+        }
+
+        .search-box:focus-within {
+            background: white;
+            box-shadow: 0 1px 6px rgba(32,33,36,.28);
+        }
+
+        .search-icon {
+            color: #9aa0a6;
+            margin-right: 12px;
+        }
+
+        .search-input {
+            flex: 1;
+            border: none;
+            background: none;
+            outline: none;
+            font-size: 16px;
+            color: #3c4043;
+        }
+
+        .search-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .search-action-btn {
+            width: 40px;
+            height: 40px;
+            border: none;
+            background: none;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #5f6368;
+            transition: background 0.2s;
+        }
+
+        .search-action-btn:hover {
+            background: #f1f3f4;
+        }
+
+        /* Header Actions */
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-left: auto;
+        }
+
+        .header-btn {
+            width: 40px;
+            height: 40px;
+            border: none;
+            background: none;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #5f6368;
+            transition: background 0.2s;
+        }
+
+        .header-btn:hover {
+            background: #f1f3f4;
+        }
+
+        .user-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        /* Main Container */
+        .main-container {
+            display: flex;
+            height: calc(100vh - 64px);
+            margin-top: 64px;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 380px;
+            background: white;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.3s;
+            z-index: 999;
+        }
+
+        .sidebar.hidden {
+            transform: translateX(-100%);
+        }
+
+        .sidebar-tabs {
+            display: flex;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .sidebar-tab {
+            flex: 1;
+            padding: 14px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            color: #5f6368;
+            transition: color 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .sidebar-tab.active {
+            color: #1a73e8;
+            border-bottom: 3px solid #1a73e8;
+        }
+
+        .sidebar-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+        }
+
+        /* Directions Panel */
+        .directions-panel {
+            display: none;
+        }
+
+        .directions-panel.active {
+            display: block;
+        }
+
+        .direction-inputs {
+            margin-bottom: 16px;
+        }
+
+        .direction-input-group {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .direction-input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 1px solid #dadce0;
+            border-radius: 8px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .direction-input:focus {
+            border-color: #1a73e8;
+        }
+
+        .direction-icon {
+            width: 24px;
+            height: 24px;
+            margin: 0 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .swap-btn {
+            width: 32px;
+            height: 32px;
+            border: none;
+            background: white;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+            margin: 8px auto;
+            transition: transform 0.2s;
+        }
+
+        .swap-btn:hover {
+            transform: rotate(180deg);
+        }
+
+        .travel-modes {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .travel-mode {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #dadce0;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            transition: all 0.2s;
+        }
+
+        .travel-mode:hover {
+            background: #f8f9fa;
+        }
+
+        .travel-mode.active {
+            background: #e8f0fe;
+            border-color: #1a73e8;
+            color: #1a73e8;
+        }
+
+        .travel-mode i {
+            font-size: 20px;
+        }
+
+        .travel-mode span {
+            font-size: 12px;
+        }
+
+        /* Map Container */
+        .map-container {
+            flex: 1;
+            position: relative;
+        }
+
+        #map {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Map Controls */
+        .map-controls {
+            position: absolute;
+            right: 16px;
+            top: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            z-index: 500;
+        }
+
+        .map-control-btn {
+            width: 40px;
+            height: 40px;
+            background: white;
+            border: none;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #5f6368;
+            transition: all 0.2s;
+        }
+
+        .map-control-btn:hover {
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+        }
+
+        .zoom-controls {
+            display: flex;
+            flex-direction: column;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .zoom-btn {
+            width: 40px;
+            height: 40px;
+            border: none;
+            background: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #5f6368;
+            transition: background 0.2s;
+        }
+
+        .zoom-btn:hover {
+            background: #f1f3f4;
+        }
+
+        .zoom-btn:not(:last-child) {
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        /* Bottom Sheet */
+        .bottom-sheet {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            border-radius: 16px 16px 0 0;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+            transform: translateY(calc(100% - 80px));
+            transition: transform 0.3s;
+            z-index: 600;
+        }
+
+        .bottom-sheet.expanded {
+            transform: translateY(0);
+        }
+
+        .bottom-sheet-handle {
+            width: 40px;
+            height: 4px;
+            background: #dadce0;
+            border-radius: 2px;
+            margin: 12px auto;
+        }
+
+        .bottom-sheet-content {
+            padding: 0 16px 16px;
+            max-height: 50vh;
+            overflow-y: auto;
+        }
+
+        /* Place Cards */
+        .place-card {
+            display: flex;
+            gap: 12px;
+            padding: 12px 0;
+            border-bottom: 1px solid #e0e0e0;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .place-card:hover {
+            background: #f8f9fa;
+            margin: 0 -16px;
+            padding-left: 16px;
+            padding-right: 16px;
+        }
+
+        .place-image {
+            width: 80px;
+            height: 80px;
+            border-radius: 8px;
+            background: #e0e0e0;
+            flex-shrink: 0;
+        }
+
+        .place-info {
+            flex: 1;
+        }
+
+        .place-name {
+            font-size: 16px;
+            font-weight: 500;
+            color: #202124;
+            margin-bottom: 4px;
+        }
+
+        .place-rating {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            margin-bottom: 4px;
+        }
+
+        .place-rating i {
+            color: #fbbc04;
+            font-size: 14px;
+        }
+
+        .place-rating span {
+            font-size: 14px;
+            color: #5f6368;
+        }
+
+        .place-category {
+            font-size: 14px;
+            color: #5f6368;
+        }
+
+        /* Saved Places */
+        .saved-places {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .saved-place-card {
+            padding: 12px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .saved-place-card:hover {
+            background: #e8f0fe;
+            transform: translateY(-2px);
+        }
+
+        .saved-place-icon {
+            width: 40px;
+            height: 40px;
+            background: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 8px;
+        }
+
+        .saved-place-name {
+            font-size: 14px;
+            font-weight: 500;
+            color: #202124;
+        }
+
+        /* Floating Action Button */
+        .fab {
+            position: absolute;
+            right: 16px;
+            bottom: 100px;
+            width: 56px;
+            height: 56px;
+            background: #1a73e8;
+            border: none;
+            border-radius: 50%;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 24px;
+            transition: all 0.2s;
+            z-index: 500;
+        }
+
+        .fab:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.3);
+        }
+
+        /* Traffic Layer Toggle */
+        .traffic-toggle {
+            position: absolute;
+            left: 16px;
+            top: 16px;
+            background: white;
+            border-radius: 8px;
+            padding: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+            z-index: 500;
+        }
+
+        .toggle-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: background 0.2s;
+        }
+
+        .toggle-item:hover {
+            background: #f1f3f4;
+        }
+
+        .toggle-item input[type="checkbox"] {
+            cursor: pointer;
+        }
+
+        /* Loading Spinner */
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 1000;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #1a73e8;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .sidebar {
+                position: absolute;
+                width: 100%;
+                max-width: 380px;
+            }
+
+            .search-container {
+                max-width: 100%;
+            }
+
+            .header-actions {
+                display: none;
+            }
+        }
+
+        /* Dark Mode */
+        body.dark-mode {
+            background: #202124;
+        }
+
+        body.dark-mode .header {
+            background: #292a2d;
+        }
+
+        body.dark-mode .sidebar {
+            background: #292a2d;
+            color: #e8eaed;
+        }
+
+        body.dark-mode .search-box {
+            background: #3c4043;
+        }
+
+        body.dark-mode .search-box:focus-within {
+            background: #202124;
+        }
+
+        body.dark-mode .direction-input {
+            background: #3c4043;
+            border-color: #5f6368;
+            color: #e8eaed;
+        }
+
+        body.dark-mode .bottom-sheet {
+            background: #292a2d;
+            color: #e8eaed;
+        }
+
+        body.dark-mode .place-card:hover {
+            background: #3c4043;
+        }
+
+        body.dark-mode .saved-place-card {
+            background: #3c4043;
+        }
+
+        body.dark-mode .saved-place-card:hover {
+            background: #5f6368;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="logo" onclick="toggleSidebar()">
+            <i class="fas fa-map-marked-alt"></i>
+            <span>NaviMaps</span>
+        </div>
+
+        <div class="search-container">
+            <div class="search-box">
+                <i class="fas fa-search search-icon"></i>
+                <input type="text" class="search-input" placeholder="Cari tempat atau alamat" id="searchInput">
+                <div class="search-actions">
+                    <button class="search-action-btn" onclick="clearSearch()">
+                        <i class="fas fa-times"></i>
+                    </button>
+                    <button class="search-action-btn" onclick="toggleVoiceSearch()">
+                        <i class="fas fa-microphone"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="header-actions">
+            <button class="header-btn" onclick="toggleMenu()">
+                <i class="fas fa-bars"></i>
+            </button>
+            <button class="header-btn" onclick="toggleDarkMode()">
+                <i class="fas fa-moon"></i>
+            </button>
+            <button class="header-btn" onclick="showNotifications()">
+                <i class="fas fa-bell"></i>
+            </button>
+            <div class="user-avatar" onclick="showProfile()">A</div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="main-container">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-tabs">
+                <button class="sidebar-tab active" onclick="switchTab('explore')">
+                    <i class="fas fa-compass"></i>
+                    <span>Jelajahi</span>
+                </button>
+                <button class="sidebar-tab" onclick="switchTab('directions')">
+                    <i class="fas fa-directions"></i>
+                    <span>Rute</span>
+                </button>
+                <button class="sidebar-tab" onclick="switchTab('saved')">
+                    <i class="fas fa-bookmark"></i>
+                    <span>Tersimpan</span>
+                </button>
+                <button class="sidebar-tab" onclick="switchTab('contribute')">
+                    <i class="fas fa-edit"></i>
+                    <span>Kontribusi</span>
+                </button>
+            </div>
+
+            <div class="sidebar-content">
+                <!-- Explore Tab -->
+                <div id="exploreTab" class="tab-content">
+                    <h3 style="margin-bottom: 16px;">Temukan Tempat Terdekat</h3>
+                    <div class="saved-places">
+                        <div class="saved-place-card" onclick="findNearby('restaurant')">
+                            <div class="saved-place-icon">
+                                <i class="fas fa-utensils" style="color: #ea4335;"></i>
+                            </div>
+                            <div class="saved-place-name">Restoran</div>
+                        </div>
+                        <div class="saved-place-card" onclick="findNearby('gas_station')">
+                            <div class="saved-place-icon">
+                                <i class="fas fa-gas-pump" style="color: #fbbc04;"></i>
+                            </div>
+                            <div class="saved-place-name">SPBU</div>
+                        </div>
+                        <div class="saved-place-card" onclick="findNearby('hotel')">
+                            <div class="saved-place-icon">
+                                <i class="fas fa-bed" style="color: #4285f4;"></i>
+                            </div>
+                            <div class="saved-place-name">Hotel</div>
+                        </div>
+                        <div class="saved-place-card" onclick="findNearby('pharmacy')">
+                            <div class="saved-place-icon">
+                                <i class="fas fa-pills" style="color: #34a853;"></i>
+                            </div>
+                            <div class="saved-place-name">Apotek</div>
+                        </div>
+                        <div class="saved-place-card" onclick="findNearby('bank')">
+                            <div class="saved-place-icon">
+                                <i class="fas fa-university" style="color: #9c27b0;"></i>
+                            </div>
+                            <div class="saved-place-name">Bank</div>
+                        </div>
+                        <div class="saved-place-card" onclick="findNearby('shopping_mall')">
+                            <div class="saved-place-icon">
+                                <i class="fas fa-shopping-bag" style="color: #ff5722;"></i>
+                            </div>
+                            <div class="saved-place-name">Mall</div>
+                        </div>
+                    </div>
+
+                    <h3 style="margin: 24px 0 16px;">Terakhir Dicari</h3>
+                    <div id="recentSearches"></div>
+                </div>
+
+                <!-- Directions Tab -->
+                <div id="directionsTab" class="tab-content directions-panel">
+                    <div class="direction-inputs">
+                        <div class="direction-input-group">
+                            <div class="direction-icon">
+                                <i class="fas fa-circle" style="color: #34a853; font-size: 12px;"></i>
+                            </div>
+                            <input type="text" class="direction-input" placeholder="Pilih titik awal atau lokasi saat ini" id="fromInput">
+                        </div>
+                        
+                        <button class="swap-btn" onclick="swapLocations()">
+                            <i class="fas fa-exchange-alt"></i>
+                        </button>
+                        
+                        <div class="direction-input-group">
+                            <div class="direction-icon">
+                                <i class="fas fa-square" style="color: #ea4335; font-size: 12px;"></i>
+                            </div>
+                            <input type="text" class="direction-input" placeholder="Tujuan" id="toInput">
+                        </div>
+                    </div>
+
+                    <div class="travel-modes">
+                        <div class="travel-mode active" onclick="setTravelMode('car')">
+                            <i class="fas fa-car"></i>
+                            <span>Mobil</span>
+                        </div>
+                        <div class="travel-mode" onclick="setTravelMode('transit')">
+                            <i class="fas fa-bus"></i>
+                            <span>Transit</span>
+                        </div>
+                        <div class="travel-mode" onclick="setTravelMode('walk')">
+                            <i class="fas fa-walking"></i>
+                            <span>Jalan</span>
+                        </div>
+                        <div class="travel-mode" onclick="setTravelMode('bike')">
+                            <i class="fas fa-bicycle"></i>
+                            <span>Sepeda</span>
+                        </div>
+                    </div>
+
+                    <button style="width: 100%; padding: 12px; background: #1a73e8; color: white; border: none; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer;" onclick="calculateRoute()">
+                        Cari Rute
+                    </button>
+
+                    <div id="routeResults" style="margin-top: 16px;"></div>
+                </div>
+
+                <!-- Saved Tab -->
+                <div id="savedTab" class="tab-content">
+                    <h3 style="margin-bottom: 16px;">Tempat Tersimpan</h3>
+                    <div id="savedPlacesList"></div>
+                </div>
+
+                <!-- Contribute Tab -->
+                <div id="contributeTab" class="tab-content">
+                    <h3 style="margin-bottom: 16px;">Kontribusi Anda</h3>
+                    <div style="padding: 20px; text-align: center; color: #5f6368;">
+                        <i class="fas fa-map-edit" style="font-size: 48px; margin-bottom: 16px; color: #1a73e8;"></i>
+                        <p>Bantu perbaiki peta dengan menambahkan atau mengedit informasi tempat</p>
+                        <button style="margin-top: 16px; padding: 10px 20px; background: #1a73e8; color: white; border: none; border-radius: 20px; cursor: pointer;">
+                            Mulai Kontribusi
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Map Container -->
+        <div class="map-container">
+            <div id="map"></div>
+
+            <!-- Traffic Layer Toggle -->
+            <div class="traffic-toggle">
+                <div class="toggle-item">
+                    <input type="checkbox" id="trafficToggle" onchange="toggleTraffic()">
+                    <label for="trafficToggle">Lalu Lintas</label>
+                </div>
+                <div class="toggle-item">
+                    <input type="checkbox" id="transitToggle" onchange="toggleTransit()">
+                    <label for="transitToggle">Transit</label>
+                </div>
+            </div>
+
+            <!-- Map Controls -->
+            <div class="map-controls">
+                <div class="zoom-controls">
+                    <button class="zoom-btn" onclick="zoomIn()">
+                        <i class="fas fa-plus"></i>
+                    </button>
+                    <button class="zoom-btn" onclick="zoomOut()">
+                        <i class="fas fa-minus"></i>
+                    </button>
+                </div>
+                <button class="map-control-btn" onclick="toggleMapStyle()">
+                    <i class="fas fa-layer-group"></i>
+                </button>
+                <button class="map-control-btn" onclick="shareLocation()">
+                    <i class="fas fa-share-alt"></i>
+                </button>
+                <button class="map-control-btn" onclick="printMap()">
+                    <i class="fas fa-print"></i>
+                </button>
+            </div>
+
+            <!-- Floating Action Button -->
+            <button class="fab" onclick="centerToUserLocation()">
+                <i class="fas fa-location-arrow"></i>
+            </button>
+
+            <!-- Bottom Sheet -->
+            <div class="bottom-sheet" id="bottomSheet">
+                <div class="bottom-sheet-handle" onclick="toggleBottomSheet()"></div>
+                <div class="bottom-sheet-content">
+                    <h3 style="margin-bottom: 16px;">Tempat Terdekat</h3>
+                    <div id="nearbyPlaces"></div>
+                </div>
+            </div>
+
+            <!-- Loading Spinner -->
+            <div class="loading" id="loading" style="display: none;">
+                <div class="spinner"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <!-- Leaflet Routing Machine -->
+    <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
+    
+    <!-- Leaflet Geocoder -->
+    <script src="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.js"></script>
+    
+    <!-- Leaflet Marker Cluster -->
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+
+    <script>
+        // Global Variables
+        let map;
+        let currentLocation = null;
+        let markers = [];
+        let markerCluster;
+        let routingControl;
+        let currentMapStyle = 'streets';
+        let travelMode = 'car';
+        let recentSearches = JSON.parse(localStorage.getItem('recentSearches') || '[]');
+        let savedPlaces = JSON.parse(localStorage.getItem('savedPlaces') || '[]');
+
+        // Map Styles
+        const mapStyles = {
+            streets: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors'
+            }),
+            satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                attribution: '© Esri'
+            }),
+            terrain: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenTopoMap'
+            }),
+            dark: L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                attribution: '© CartoDB'
+            })
+        };
+
+        // Initialize Map
+        function initMap() {
+            map = L.map('map', {
+                center: [-6.2088, 106.8456], // Jakarta
+                zoom: 13,
+                zoomControl: false
+            });
+
+            mapStyles.streets.addTo(map);
+
+            // Add Geocoder
+            L.Control.geocoder({
+                defaultMarkGeocode: false,
+                placeholder: 'Cari...',
+                errorMessage: 'Lokasi tidak ditemukan',
+                showResultIcons: true,
+                suggestMinLength: 2,
+                suggestTimeout: 250,
+                queryMinLength: 1,
+                collapseAfterResult: true,
+                expanded: false
+            }).on('markgeocode', function(e) {
+                const bbox = e.geocode.bbox;
+                const poly = L.polygon([
+                    bbox.getSouthEast(),
+                    bbox.getNorthEast(),
+                    bbox.getNorthWest(),
+                    bbox.getSouthWest()
+                ]);
+                map.fitBounds(poly.getBounds());
+                
+                const marker = L.marker(e.geocode.center)
+                    .addTo(map)
+                    .bindPopup(e.geocode.name)
+                    .openPopup();
+                
+                markers.push(marker);
+                addToRecentSearches(e.geocode.name);
+            }).addTo(map);
+
+            // Initialize Marker Cluster
+            markerCluster = L.markerClusterGroup({
+                chunkedLoading: true,
+                spiderfyOnMaxZoom: true,
+                showCoverageOnHover: true,
+                zoomToBoundsOnClick: true
+            });
+            map.addLayer(markerCluster);
+
+            // Get User Location
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    position => {
+                        currentLocation = {
+                            lat: position.coords.latitude,
+                            lng: position.coords.longitude
+                        };
+                        
+                        const userMarker = L.marker([currentLocation.lat, currentLocation.lng], {
+                            icon: L.divIcon({
+                                className: 'user-location-marker',
+                                html: '<div style="background: #4285f4; width: 20px; height: 20px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 6px rgba(0,0,0,0.3);"></div>',
+                                iconSize: [20, 20]
+                            })
+                        }).addTo(map);
+                        
+                        map.setView([currentLocation.lat, currentLocation.lng], 13);
+                    },
+                    error => {
+                        console.log('Error getting location:', error);
+                    }
+                );
+            }
+
+            // Map Click Event
+            map.on('click', function(e) {
+                const marker = L.marker(e.latlng).addTo(map);
+                marker.bindPopup(`
+                    <div style="padding: 8px;">
+                        <strong>Lokasi Baru</strong><br>
+                        Lat: ${e.latlng.lat.toFixed(6)}<br>
+                        Lng: ${e.latlng.lng.toFixed(6)}<br>
+                        <button onclick="savePlace(${e.latlng.lat}, ${e.latlng.lng})" style="margin-top: 8px; padding: 4px 8px; background: #1a73e8; color: white; border: none; border-radius: 4px; cursor: pointer;">
+                            Simpan Lokasi
+                        </button>
+                    </div>
+                `).openPopup();
+                markers.push(marker);
+            });
+
+            // Load Sample Places
+            loadSamplePlaces();
+            loadRecentSearches();
+            loadSavedPlaces();
+        }
+
+        // Load Sample Places
+        function loadSamplePlaces() {
+            const samplePlaces = [
+                { lat: -6.2088, lng: 106.8456, name: 'Monas', category: 'Landmark', rating: 4.6 },
+                { lat: -6.2297, lng: 106.8295, name: 'Bundaran HI', category: 'Landmark', rating: 4.5 },
+                { lat: -6.1944, lng: 106.8229, name: 'Grand Indonesia', category: 'Mall', rating: 4.7 },
+                { lat: -6.1751, lng: 106.8650, name: 'Taman Mini', category: 'Park', rating: 4.4 },
+                { lat: -6.2383, lng: 106.8036, name: 'Kota Tua', category: 'Historical', rating: 4.5 }
+            ];
+
+            samplePlaces.forEach(place => {
+                const marker = L.marker([place.lat, place.lng])
+                    .bindPopup(`
+                        <div style="padding: 8px; min-width: 200px;">
+                            <h4 style="margin: 0 0 8px 0;">${place.name}</h4>
+                            <div style="display: flex; align-items: center; gap: 4px; margin-bottom: 4px;">
+                                <i class="fas fa-star" style="color: #fbbc04;"></i>
+                                <span>${place.rating}</span>
+                                <span style="color: #5f6368;">• ${place.category}</span>
+                            </div>
+                            <button onclick="getDirections(${place.lat}, ${place.lng})" style="padding: 6px 12px; background: #1a73e8; color: white; border: none; border-radius: 4px; cursor: pointer; margin-right: 8px;">
+                                <i class="fas fa-directions"></i> Rute
+                            </button>
+                            <button onclick="savePlace(${place.lat}, ${place.lng}, '${place.name}')" style="padding: 6px 12px; background: white; color: #1a73e8; border: 1px solid #1a73e8; border-radius: 4px; cursor: pointer;">
+                                <i class="fas fa-bookmark"></i> Simpan
+                            </button>
+                        </div>
+                    `);
+                markerCluster.addLayer(marker);
+            });
+        }
+
+        // Search Functions
+        function searchLocation() {
+            const query = document.getElementById('searchInput').value;
+            if (!query) return;
+
+            showLoading();
+            
+            fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}`)
+                .then(response => response.json())
+                .then(data => {
+                    hideLoading();
+                    if (data && data.length > 0) {
+                        const result = data[0];
+                        const lat = parseFloat(result.lat);
+                        const lng = parseFloat(result.lon);
+                        
+                        map.setView([lat, lng], 15);
+                        
+                        const marker = L.marker([lat, lng])
+                            .addTo(map)
+                            .bindPopup(`<b>${result.display_name}</b>`)
+                            .openPopup();
+                        
+                        markers.push(marker);
+                        addToRecentSearches(result.display_name);
+                    } else {
+                        alert('Lokasi tidak ditemukan');
+                    }
+                })
+                .catch(error => {
+                    hideLoading();
+                    console.error('Search error:', error);
+                    alert('Terjadi kesalahan saat mencari lokasi');
+                });
+        }
+
+        // Directions Functions
+        function calculateRoute() {
+            const from = document.getElementById('fromInput').value;
+            const to = document.getElementById('toInput').value;
+            
+            if (!from || !to) {
+                alert('Masukkan titik awal dan tujuan');
+                return;
+            }
+
+            showLoading();
+
+            // Remove existing route
+            if (routingControl) {
+                map.removeControl(routingControl);
+            }
+
+            // Create new route
+            routingControl = L.Routing.control({
+                waypoints: [
+                    L.latLng(-6.2088, 106.8456), // Default: Jakarta
+                    L.latLng(-6.1751, 106.8650)  // Default: Taman Mini
+                ],
+                routeWhileDragging: true,
+                addWaypoints: false,
+                createMarker: function(i, waypoint, n) {
+                    const marker = L.marker(waypoint.latLng, {
+                        icon: L.divIcon({
+                            className: 'route-marker',
+                            html: i === 0 ? 
+                                '<div style="background: #34a853; width: 24px; height: 24px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 6px rgba(0,0,0,0.3);"></div>' :
+                                '<div style="background: #ea4335; width: 24px; height: 24px; border-radius: 2px; border: 3px solid white; box-shadow: 0 2px 6px rgba(0,0,0,0.3);"></div>',
+                            iconSize: [24, 24]
+                        })
+                    });
+                    return marker;
+                },
+                lineOptions: {
+                    styles: [{
+                        color: '#1a73e8',
+                        weight: 5,
+                        opacity: 0.7
+                    }]
+                }
+            }).on('routesfound', function(e) {
+                hideLoading();
+                const routes = e.routes;
+                const summary = routes[0].summary;
+                
+                document.getElementById('routeResults').innerHTML = `
+                    <div style="padding: 12px; background: #e8f0fe; border-radius: 8px;">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                            <span style="font-weight: 500;">Rute Tercepat</span>
+                            <span style="color: #1a73e8;">${(summary.totalDistance / 1000).toFixed(1)} km</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between;">
+                            <span style="color: #5f6368;">Durasi: ${Math.round(summary.totalTime / 60)} menit</span>
+                            <button onclick="startNavigation()" style="padding: 4px 12px; background: #1a73e8; color: white; border: none; border-radius: 16px; cursor: pointer;">
+                                Mulai
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).addTo(map);
+        }
+
+        // Find Nearby Places
+        function findNearby(category) {
+            showLoading();
+            
+            // Simulate API call
+            setTimeout(() => {
+                hideLoading();
+                
+                const nearbyPlaces = [
+                    { name: 'Restoran Padang Sederhana', distance: '0.3 km', rating: 4.2, category: 'Restaurant' },
+                    { name: 'Warung Nasi Bu Wati', distance: '0.5 km', rating: 4.5, category: 'Restaurant' },
+                    { name: 'KFC Sudirman', distance: '0.8 km', rating: 4.1, category: 'Fast Food' },
+                    { name: 'RM Sederhana', distance: '1.2 km', rating: 4.3, category: 'Restaurant' }
+                ];
+
+                const nearbyHTML = nearbyPlaces.map(place => `
+                    <div class="place-card" onclick="showPlaceDetails('${place.name}')">
+                        <div class="place-image"></div>
+                        <div class="place-info">
+                            <div class="place-name">${place.name}</div>
+                            <div class="place-rating">
+                                <i class="fas fa-star"></i>
+                                <span>${place.rating} • ${place.category}</span>
+                            </div>
+                            <div class="place-category">${place.distance}</div>
+                        </div>
+                    </div>
+                `).join('');
+
+                document.getElementById('nearbyPlaces').innerHTML = nearbyHTML;
+                document.getElementById('bottomSheet').classList.add('expanded');
+            }, 1000);
+        }
+
+        // Save Place
+        function savePlace(lat, lng, name = '') {
+            const placeName = name || prompt('Masukkan nama tempat:');
+            if (!placeName) return;
+
+            const place = {
+                name: placeName,
+                lat: lat,
+                lng: lng,
+                timestamp: new Date().toISOString()
+            };
+
+            savedPlaces.push(place);
+            localStorage.setItem('savedPlaces', JSON.stringify(savedPlaces));
+            loadSavedPlaces();
+            alert('Tempat berhasil disimpan!');
+        }
+
+        // Load Saved Places
+        function loadSavedPlaces() {
+            const savedHTML = savedPlaces.map((place, index) => `
+                <div class="place-card" onclick="goToPlace(${place.lat}, ${place.lng})">
+                    <div class="place-image"></div>
+                    <div class="place-info">
+                        <div class="place-name">${place.name}</div>
+                        <div class="place-category">
+                            <i class="fas fa-bookmark" style="color: #1a73e8; margin-right: 4px;"></i>
+                            Tempat tersimpan
+                        </div>
+                    </div>
+                    <button onclick="event.stopPropagation(); removeSavedPlace(${index})" style="background: none; border: none; color: #ea4335; cursor: pointer;">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            `).join('');
+
+            document.getElementById('savedPlacesList').innerHTML = savedHTML || '<p style="text-align: center; color: #5f6368;">Belum ada tempat tersimpan</p>';
+        }
+
+        // Remove Saved Place
+        function removeSavedPlace(index) {
+            if (confirm('Hapus tempat tersimpan?')) {
+                savedPlaces.splice(index, 1);
+                localStorage.setItem('savedPlaces', JSON.stringify(savedPlaces));
+                loadSavedPlaces();
+            }
+        }
+
+        // Recent Searches
+        function addToRecentSearches(query) {
+            recentSearches = recentSearches.filter(s => s !== query);
+            recentSearches.unshift(query);
+            recentSearches = recentSearches.slice(0, 5);
+            localStorage.setItem('recentSearches', JSON.stringify(recentSearches));
+            loadRecentSearches();
+        }
+
+        function loadRecentSearches() {
+            const recentHTML = recentSearches.map(search => `
+                <div class="place-card" onclick="searchRecent('${search}')">
+                    <div style="width: 40px; height: 40px; background: #f1f3f4; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+                        <i class="fas fa-history" style="color: #5f6368;"></i>
+                    </div>
+                    <div class="place-info">
+                        <div class="place-name">${search}</div>
+                        <div class="place-category">Pencarian terbaru</div>
+                    </div>
+                </div>
+            `).join('');
+
+            document.getElementById('recentSearches').innerHTML = recentHTML || '<p style="text-align: center; color: #5f6368;">Belum ada pencarian</p>';
+        }
+
+        function searchRecent(query) {
+            document.getElementById('searchInput').value = query;
+            searchLocation();
+        }
+
+        // UI Functions
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('hidden');
+        }
+
+        function switchTab(tab) {
+            // Update tab buttons
+            document.querySelectorAll('.sidebar-tab').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.closest('.sidebar-tab').classList.add('active');
+
+            // Update tab content
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.style.display = 'none';
+            });
+            document.getElementById(tab + 'Tab').style.display = 'block';
+        }
+
+        function toggleBottomSheet() {
+            document.getElementById('bottomSheet').classList.toggle('expanded');
+        }
+
+        function toggleDarkMode() {
+            document.body.classList.toggle('dark-mode');
+            const isDark = document.body.classList.contains('dark-mode');
+            localStorage.setItem('darkMode', isDark);
+            
+            // Change map style
+            if (isDark) {
+                map.removeLayer(mapStyles[currentMapStyle]);
+                mapStyles.dark.addTo(map);
+            } else {
+                map.removeLayer(mapStyles.dark);
+                mapStyles[currentMapStyle].addTo(map);
+            }
+        }
+
+        function toggleMapStyle() {
+            const styles = Object.keys(mapStyles);
+            const currentIndex = styles.indexOf(currentMapStyle);
+            const nextIndex = (currentIndex + 1) % styles.length;
+            const nextStyle = styles[nextIndex];
+            
+            map.removeLayer(mapStyles[currentMapStyle]);
+            mapStyles[nextStyle].addTo(map);
+            currentMapStyle = nextStyle;
+        }
+
+        function toggleTraffic() {
+            // Toggle traffic layer (simulation)
+            const isChecked = document.getElementById('trafficToggle').checked;
+            if (isChecked) {
+                alert('Layer lalu lintas diaktifkan (simulasi)');
+            } else {
+                alert('Layer lalu lintas dinonaktifkan');
+            }
+        }
+
+        function toggleTransit() {
+            // Toggle transit layer (simulation)
+            const isChecked = document.getElementById('transitToggle').checked;
+            if (isChecked) {
+                alert('Layer transit diaktifkan (simulasi)');
+            } else {
+                alert('Layer transit dinonaktifkan');
+            }
+        }
+
+        function setTravelMode(mode) {
+            travelMode = mode;
+            document.querySelectorAll('.travel-mode').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.closest('.travel-mode').classList.add('active');
+        }
+
+        function swapLocations() {
+            const from = document.getElementById('fromInput').value;
+            const to = document.getElementById('toInput').value;
+            document.getElementById('fromInput').value = to;
+            document.getElementById('toInput').value = from;
+        }
+
+        function zoomIn() {
+            map.zoomIn();
+        }
+
+        function zoomOut() {
+            map.zoomOut();
+        }
+
+        function centerToUserLocation() {
+            if (currentLocation) {
+                map.setView([currentLocation.lat, currentLocation.lng], 15);
+            } else {
+                alert('Lokasi Anda tidak tersedia');
+            }
+        }
+
+        function goToPlace(lat, lng) {
+            map.setView([lat, lng], 16);
+            toggleSidebar();
+        }
+
+        function getDirections(lat, lng) {
+            document.getElementById('toInput').value = `${lat}, ${lng}`;
+            switchTab('directions');
+            document.querySelectorAll('.sidebar-tab')[1].click();
+        }
+
+        function showPlaceDetails(name) {
+            alert(`Detail tempat: ${name}`);
+        }
+
+        function startNavigation() {
+            alert('Navigasi dimulai! (Fitur simulasi)');
+        }
+
+        function shareLocation() {
+            if (navigator.share) {
+                navigator.share({
+                    title: 'Lokasi Saya',
+                    text: 'Bagikan lokasi saya',
+                    url: window.location.href
+                });
+            } else {
+                alert('Link lokasi disalin!');
+            }
+        }
+
+        function printMap() {
+            window.print();
+        }
+
+        function clearSearch() {
+            document.getElementById('searchInput').value = '';
+        }
+
+        function toggleVoiceSearch() {
+            alert('Pencarian suara (fitur simulasi)');
+        }
+
+        function toggleMenu() {
+            alert('Menu (fitur simulasi)');
+        }
+
+        function showNotifications() {
+            alert('Notifikasi (fitur simulasi)');
+        }
+
+        function showProfile() {
+            alert('Profil Pengguna (fitur simulasi)');
+        }
+
+        function showLoading() {
+            document.getElementById('loading').style.display = 'block';
+        }
+
+        function hideLoading() {
+            document.getElementById('loading').style.display = 'none';
+        }
+
+        // Initialize on load
+        document.addEventListener('DOMContentLoaded', function() {
+            initMap();
+            
+            // Check dark mode preference
+            const isDark = localStorage.getItem('darkMode') === 'true';
+            if (isDark) {
+                document.body.classList.add('dark-mode');
+            }
+
+            // Search on Enter
+            document.getElementById('searchInput').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    searchLocation();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
